@@ -8,8 +8,8 @@ export interface NodeColor {
 export const NODE_COLORS: NodeColor[] = [
   {
     name: "Slate",
-    bg: "#0f172a",
-    border: "#64748b",
+    bg: "#151E2B",
+    border: "#475569",
     text: "#f8fafc",
   },
   {

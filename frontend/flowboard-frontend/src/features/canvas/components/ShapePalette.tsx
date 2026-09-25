@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Shapes, Workflow } from "lucide-react";
-import { SHAPES, type ShapeDefinition } from "../config/shapes";
+import { SHAPES, type ShapeCategory, type ShapeDefinition } from "../config/shapes";
 
 import { Button } from "@/components/ui/button";
 import { NODE_COLORS, type NodeColor } from "../config/colors";
@@ -9,6 +9,8 @@ interface ShapePaletteProps {
   selectedColor: NodeColor;
   onColorChange: (color: NodeColor) => void;
   onAddShape: (shape: ShapeDefinition) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 function ShapePreview({
@@ -18,6 +20,7 @@ function ShapePreview({
   shape: ShapeDefinition;
   selectedColor: NodeColor;
 }) {
+  const Icon = shape.icon;
   const style: React.CSSProperties = {
     backgroundColor: selectedColor.bg,
     borderColor: selectedColor.border,
@@ -103,7 +106,9 @@ function ShapePreview({
     <div
       className="flex h-8 w-12 items-center justify-center rounded-md border"
       style={style}
-    />
+    >
+      <Icon className="h-4 w-4" />
+    </div>
   );
 }
 
@@ -111,14 +116,20 @@ export function ShapePalette({
   selectedColor,
   onColorChange,
   onAddShape,
+  open,
+  onOpenChange,
 }: ShapePaletteProps) {
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(true);
+  const [activeCategory, setActiveCategory] = useState<ShapeCategory>("Basic");
+  const categories: ShapeCategory[] = ["Basic", "Application", "Data", "Messaging", "Infrastructure", "Cloud"];
+  const paletteOpen = open ?? isOpen;
+  const setPaletteOpen = (next: boolean) => { setIsOpen(next); onOpenChange?.(next); };
 
   const filteredShapes = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return SHAPES;
+    if (!query) return SHAPES.filter((shape) => shape.category === activeCategory);
 
     return SHAPES.filter((shape) => {
       return (
@@ -127,7 +138,7 @@ export function ShapePalette({
         shape.type.toLowerCase().includes(query)
       );
     });
-  }, [search]);
+  }, [activeCategory, search]);
 
   const groupedShapes = useMemo(() => {
     return filteredShapes.reduce<Record<string, ShapeDefinition[]>>(
@@ -143,23 +154,26 @@ export function ShapePalette({
     );
   }, [filteredShapes]);
 
-  if (!isOpen) {
+  if (!paletteOpen) {
     return (
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
-        className="absolute left-4 top-28 z-20 flex h-12 items-center gap-2 rounded-2xl border border-white/10 bg-slate-900/95 px-3 text-sm font-medium text-slate-200 shadow-2xl backdrop-blur transition hover:bg-slate-800 hover:text-white"
+        onClick={() => setPaletteOpen(true)}
+        className="absolute bottom-4 left-4 z-40 flex h-11 items-center gap-2 rounded-xl border border-[#263142] bg-[#151B26]/95 px-3 text-sm font-medium text-slate-200 shadow-xl backdrop-blur transition hover:bg-[#192334] hover:text-white md:bottom-auto md:left-4 md:top-20"
         title="Open shape library"
       >
-        <Shapes className="h-5 w-5 text-cyan-300" />
+        <Shapes className="h-5 w-5 text-indigo-300" />
         <ChevronRight className="h-4 w-4 text-slate-400" />
       </button>
     );
   }
 
   return (
-    <div className="absolute left-4 top-28 z-20 flex max-h-[calc(100vh-10rem)] w-64 flex-col rounded-2xl border border-white/10 bg-slate-900/95 shadow-2xl backdrop-blur">
-      <div className="border-b border-white/10 p-3">
+    <>
+      <button type="button" aria-label="Close shape library" onClick={() => setPaletteOpen(false)} className="fixed inset-0 z-20 bg-black/40 backdrop-blur-[2px] md:hidden" />
+      <div className="fixed bottom-0 left-0 right-0 z-30 flex max-h-[70dvh] w-full flex-col rounded-t-3xl border-t border-[#263142] bg-[#121923]/98 shadow-2xl backdrop-blur md:absolute md:bottom-auto md:left-4 md:right-auto md:top-20 md:max-h-[calc(100%-6rem)] md:w-64 md:rounded-2xl md:border md:border-[#263142]">
+      <div className="border-b border-[#263142] p-3">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-600 md:hidden" />
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-400">
             <Shapes className="h-4 w-4" />
@@ -168,8 +182,8 @@ export function ShapePalette({
 
           <button
             type="button"
-            onClick={() => setIsOpen(false)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            onClick={() => setPaletteOpen(false)}
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-[#192334] hover:text-white"
             title="Close shape library"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -182,12 +196,20 @@ export function ShapePalette({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search shape..."
-            className="h-9 w-full rounded-xl border border-white/10 bg-slate-950 pl-9 pr-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400"
+            className="h-9 w-full rounded-xl border border-[#263142] bg-[#0F1620] pl-9 pr-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-indigo-400"
           />
         </div>
       </div>
 
-      <div className="border-b border-white/10 p-3">
+      <div className="scrollbar-hide flex gap-1 overflow-x-auto border-b border-[#263142] px-3 py-2">
+        {categories.map((category) => (
+          <button key={category} type="button" onClick={() => { setActiveCategory(category); setSearch(""); }} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${activeCategory === category ? "bg-indigo-500/10 text-indigo-300" : "text-slate-500 hover:bg-[#192334] hover:text-slate-300"}`}>
+            {category === "Application" ? "App" : category === "Infrastructure" ? "Infra" : category}
+          </button>
+        ))}
+      </div>
+
+      <div className="border-b border-[#263142] p-3">
         <p className="mb-2 text-xs font-medium text-slate-400">Color</p>
 
         <div className="grid grid-cols-6 gap-2">
@@ -224,19 +246,19 @@ export function ShapePalette({
               {category}
             </p>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-2">
               {shapes.map((shape) => {
                 return (
                   <Button
                     key={shape.type}
                     type="button"
                     variant="outline"
-                    className="h-24 flex-col gap-2 border-white/10 bg-slate-800/80 text-slate-100 hover:bg-slate-700"
+                    className="h-20 min-h-11 flex-col gap-1.5 rounded-xl border-[#263142] bg-[#151E2B] px-1.5 text-slate-100 hover:border-indigo-500/50 hover:bg-[#1B2636]"
                     onClick={() => onAddShape(shape)}
                   >
                     <ShapePreview shape={shape} selectedColor={selectedColor} />
 
-                    <span className="text-xs">{shape.label}</span>
+                    <span className="max-w-full truncate text-[11px]">{shape.label}</span>
                   </Button>
                 );
               })}
@@ -250,6 +272,7 @@ export function ShapePalette({
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </>
   );
 }

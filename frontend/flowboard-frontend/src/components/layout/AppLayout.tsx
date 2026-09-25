@@ -1,84 +1,99 @@
-import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  Bell,
   FolderKanban,
-  LayoutDashboard,
   LogOut,
-  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   UserCircle,
   Workflow,
 } from "lucide-react";
+import { useEffect, useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { getMe } from "@/features/auth/api/auth.api";
-import { useEffect, useState } from "react";
-import { User } from "@/types/auth";
 import { useNotificationStream } from "@/features/notification/hooks/useNotificationStream";
 import { NotificationBell } from "../NotificationBell/NotificationBell";
 import { useAppStore } from "@/store/appStore";
+import { User } from "@/types/auth";
 
 export function AppLayout() {
-  const { sidebarCollapsed, toggleSidebar,setUser } = useAppStore();
+  const {
+    sidebarCollapsed,
+    toggleSidebar,
+    setUser,
+  } = useAppStore();
+
   const logout = useLogout();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isDiagramPage = location.pathname.startsWith("/diagrams/");
+
+  const [me, setMe] = useState<User | null>(null);
 
   useNotificationStream();
 
-  const navigate = useNavigate();
-
-  const [me, setMe] = useState<User | null>(null);
-  const [isMeLoading, setIsMeLoading] = useState(true);
   useEffect(() => {
-    const fetchMe = async () => {
+    async function fetchMe() {
       try {
         const user = await getMe();
-        setUser(user)
+
         setMe(user);
+        setUser(user);
       } catch (error) {
         console.error("Failed to fetch user", error);
-
-        navigate("/", { replace: true });
-      } finally {
-        setIsMeLoading(false);
+        navigate("/auth", { replace: true });
       }
-    };
+    }
 
     fetchMe();
-  }, [navigate]);
+  }, [navigate, setUser]);
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-dvh bg-[#0B0F14] text-slate-100">
+      {/* Desktop sidebar */}
       <aside
         className={[
-          "fixed left-0 top-0 z-40 h-screen border-r border-white/10 bg-slate-950/95 shadow-2xl backdrop-blur transition-all duration-300",
-          sidebarCollapsed ? "w-[72px]" : "w-[260px]",
+          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[#202A38] bg-[#0E131B] transition-[width] duration-300 lg:flex",
+          sidebarCollapsed ? "w-[76px]" : "w-[248px]",
         ].join(" ")}
       >
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+        {/* Brand */}
+        <div
+          className={[
+            "flex h-16 items-center border-b border-[#202A38]",
+            sidebarCollapsed
+              ? "justify-center px-3"
+              : "justify-between px-4",
+          ].join(" ")}
+        >
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
-              <Workflow className="h-5 w-5" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500 shadow-lg shadow-indigo-500/15">
+              <Workflow className="h-5 w-5 text-white" />
             </div>
 
             {!sidebarCollapsed && (
               <div className="min-w-0">
-                <h1 className="truncate text-sm font-semibold text-white">
+                <p className="truncate text-sm font-semibold">
                   FlowBoard
-                </h1>
-                <p className="truncate text-xs text-slate-500">
-                  Diagram Builder
+                </p>
+
+                <p className="truncate text-[11px] text-slate-600">
+                  Visual system design
                 </p>
               </div>
             )}
           </div>
         </div>
 
-        <nav className="space-y-1 p-3">
-          {/* <SidebarLink
-            to="/"
-            icon={LayoutDashboard}
-            label="Dashboard"
-            collapsed={sidebarCollapsed}
-          /> */}
+        {/* Navigation */}
+        <nav className="flex-1 space-y-1 p-3">
+          {!sidebarCollapsed && (
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-700">
+              Workspace
+            </p>
+          )}
 
           <SidebarLink
             to="/projects"
@@ -88,82 +103,133 @@ export function AppLayout() {
           />
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 border-t border-white/10 p-3">
+        {/* User */}
+        <div className="border-t border-[#202A38] p-3">
+          {!sidebarCollapsed && (
+            <div className="mb-3 flex items-center gap-3 rounded-xl border border-[#263142] bg-[#121923] p-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/10 text-indigo-400">
+                <UserCircle className="h-5 w-5" />
+              </div>
+
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium">
+                  {me?.full_name || "User"}
+                </p>
+
+                <p className="mt-0.5 truncate text-[10px] text-slate-600">
+                  {me?.email || "Loading..."}
+                </p>
+              </div>
+            </div>
+          )}
+
           <Button
             variant="ghost"
+            onClick={toggleSidebar}
             className={[
-              "mb-2 w-full text-slate-300 hover:bg-slate-900 hover:text-white",
+              "mb-1 h-10 w-full text-slate-500 hover:bg-white/[0.04] hover:text-slate-200",
               sidebarCollapsed ? "justify-center px-0" : "justify-start",
             ].join(" ")}
-            onClick={toggleSidebar}
           >
             {sidebarCollapsed ? (
-              <PanelLeftOpen className="h-5 w-5" />
+              <PanelLeftOpen className="h-4 w-4" />
             ) : (
               <>
-                <PanelLeftClose className="mr-2 h-5 w-5" />
-                Collapse
+                <PanelLeftClose className="mr-2 h-4 w-4" />
+                Collapse sidebar
               </>
             )}
           </Button>
 
           <Button
             variant="ghost"
+            onClick={() => logout.mutate()}
             className={[
-              "w-full text-red-300 hover:bg-red-500/10 hover:text-red-200",
+              "h-10 w-full text-slate-500 hover:bg-red-500/10 hover:text-red-400",
               sidebarCollapsed ? "justify-center px-0" : "justify-start",
             ].join(" ")}
-            onClick={() => logout.mutate()}
           >
-            <LogOut className={sidebarCollapsed ? "h-5 w-5" : "mr-2 h-5 w-5"} />
+            <LogOut
+              className={
+                sidebarCollapsed
+                  ? "h-4 w-4"
+                  : "mr-2 h-4 w-4"
+              }
+            />
+
             {!sidebarCollapsed && "Logout"}
           </Button>
         </div>
       </aside>
 
+      {/* Application */}
       <div
         className={[
-          "transition-all duration-300",
-          sidebarCollapsed ? "pl-[72px]" : "pl-[260px]",
+          "min-h-dvh transition-[padding] duration-300",
+          sidebarCollapsed
+            ? "lg:pl-[76px]"
+            : "lg:pl-[248px]",
         ].join(" ")}
       >
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/10 bg-slate-950/80 px-4 backdrop-blur">
+        {/* Header */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#202A38] bg-[#0D121A]/95 px-4 backdrop-blur-xl sm:px-6">
           <div className="flex items-center gap-3">
+            {/* Mobile brand */}
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500 lg:hidden">
+              <Workflow className="h-4 w-4 text-white" />
+            </div>
+
+            <div>
+              <p className="text-sm font-semibold">
+                Workspace
+              </p>
+
+              <p className="hidden text-xs text-slate-600 sm:block">
+                Build and organize your architecture
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#263142] bg-[#121923] transition-colors hover:bg-[#182131]">
+              <NotificationBell className="h-5 w-5" />
+            </div>
+
+            <div className="hidden items-center gap-2 rounded-xl border border-[#263142] bg-[#121923] py-1.5 pl-2 pr-3 transition-colors hover:bg-[#182131] sm:flex">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400">
+                <UserCircle className="h-4 w-4" />
+              </div>
+
+              <div className="max-w-[180px]">
+                <p className="truncate text-xs font-medium">
+                  {me?.full_name || "User"}
+                </p>
+
+                <p className="truncate text-[10px] text-slate-600">
+                  {me?.email || "Loading..."}
+                </p>
+              </div>
+            </div>
+
+            {/* Mobile logout */}
             <Button
               size="icon"
               variant="ghost"
-              className="text-slate-300 hover:bg-slate-900 hover:text-white"
-              onClick={toggleSidebar}
+              onClick={() => logout.mutate()}
+              className="text-slate-500 hover:bg-red-500/10 hover:text-red-400 lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <LogOut className="h-4 w-4" />
             </Button>
-
-            <div>
-              <p className="text-sm font-medium text-white">Workspace</p>
-              <p className="text-xs text-slate-500">Build diagrams faster</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-slate-900/70 px-3 py-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-300">
-              <NotificationBell className="h-5 w-5" />
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-300">
-              <UserCircle className="h-5 w-5" />
-            </div>
-
-            <div className="hidden text-right sm:block">
-              <p className="max-w-[180px] truncate text-sm font-medium text-white">
-                {me?.full_name || "User"}
-              </p>
-              <p className="max-w-[220px] truncate text-xs text-slate-500">
-                {me?.email || "Loading..."}
-              </p>
-            </div>
           </div>
         </header>
 
-        <main className="p-4 md:p-6">
+        <main
+          className={
+            isDiagramPage
+              ? "h-[calc(100dvh-4rem)] overflow-hidden p-0"
+              : "min-h-[calc(100dvh-4rem)] p-4 sm:p-6 lg:p-8"
+          }
+        >
           <Outlet />
         </main>
       </div>
@@ -178,23 +244,37 @@ interface SidebarLinkProps {
   collapsed: boolean;
 }
 
-function SidebarLink({ to, icon: Icon, label, collapsed }: SidebarLinkProps) {
+function SidebarLink({
+  to,
+  icon: Icon,
+  label,
+  collapsed,
+}: SidebarLinkProps) {
   return (
     <NavLink
       to={to}
+      title={collapsed ? label : undefined}
       className={({ isActive }) =>
         [
-          "flex h-11 items-center rounded-xl px-3 text-sm transition",
-          collapsed ? "justify-center" : "justify-start gap-3",
+          "relative flex h-10 items-center rounded-xl px-3 text-sm font-medium transition-all",
+          collapsed ? "justify-center" : "gap-3",
           isActive
-            ? "bg-cyan-500/15 text-cyan-300"
-            : "text-slate-400 hover:bg-slate-900 hover:text-white",
+            ? "bg-indigo-500/10 text-indigo-300"
+            : "text-slate-500 hover:bg-white/[0.04] hover:text-slate-200",
         ].join(" ")
       }
-      title={collapsed ? label : undefined}
     >
-      <Icon className="h-5 w-5 shrink-0" />
-      {!collapsed && <span>{label}</span>}
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <span className="absolute left-0 h-5 w-[2px] rounded-full bg-indigo-400" />
+          )}
+
+          <Icon className="h-4 w-4 shrink-0" />
+
+          {!collapsed && <span>{label}</span>}
+        </>
+      )}
     </NavLink>
   );
 }

@@ -1,9 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  Bot,
+  Clock,
+  Lock,
+  Minus,
+  Palette,
+  Plus,
+  Save,
+  ScanSearch,
+  Share2,
+  Trash2,
+  Workflow,
+} from "lucide-react";
+
 import {
   Background,
   ConnectionMode,
-  Controls,
   Handle,
   NodeResizer,
   Position,
@@ -21,21 +34,6 @@ import {
   type OnNodeDrag,
   type ReactFlowInstance,
 } from "@xyflow/react";
-
-import {
-  Bot,
-  Clock,
-  Lock,
-  LockIcon,
-  Minus,
-  Palette,
-  Plus,
-  Save,
-  ScanSearch,
-  Share2,
-  Trash2,
-  Workflow,
-} from "lucide-react";
 
 import type {
   RealtimeMessage,
@@ -60,6 +58,16 @@ import { useDiagramRealtime } from "@/features/realtime/hook/useDiagramRealtime"
 import { getLayoutedElements } from "@/utils/dagre";
 import { useGenerateDiagram } from "../hooks/useGenerateDiagram";
 import { useAppStore } from "@/store/appStore";
+import { EditorHeader } from "../components/editor/EditorHeader";
+import { CanvasToolbar } from "../components/editor/CanvasToolbar";
+import { ZoomControls } from "../components/editor/ZoomControls";
+import { AIEditorPanel } from "../components/editor/AIEditorPanel";
+import { BackgroundPanel } from "../components/editor/BackgroundPanel";
+import { VersionsDrawer } from "../components/editor/VersionsDrawer";
+import { FreehandDrawingLayer } from "../editor/components/FreehandDrawingLayer";
+import { BrushToolbar } from "../editor/components/BrushToolbar";
+import type { EditorTool, FreehandPoint } from "../editor/types/editor.types";
+import { FreehandShape } from "@/features/canvas/shapes/FreehandShape";
 
 type ShapeNodeData = {
   label: string;
@@ -67,6 +75,9 @@ type ShapeNodeData = {
   bg: string;
   border: string;
   text: string;
+  points?: FreehandPoint[];
+  strokeColor?: string;
+  strokeWidth?: number;
   [key: string]: unknown;
 };
 
@@ -162,7 +173,7 @@ function getHandleLayout(shapeType: string) {
 
 function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
   const shapeType = data.shapeType;
-  const nodeBorderColor = data.border || "#22d3ee";
+  const nodeBorderColor = data.border || "#475569";
 
   // This controls the small circles on shape line/handles.
   const handleClassName =
@@ -179,9 +190,10 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
   const isApi = shapeType === "api";
   const isQueue = shapeType === "queue";
   const isProcess = shapeType === "process";
+  const isFreehand = shapeType === "freehand";
 
   const handles = getHandleLayout(shapeType);
-  const showBoxResizer = true;
+  const showBoxResizer = !isFreehand;
 
   return (
     <div className="relative h-full w-full">
@@ -198,7 +210,7 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
         lineStyle={{ borderColor: nodeBorderColor }}
       />
 
-      {handles.map((handle) => (
+      {!isFreehand && handles.map((handle) => (
         <Handle
           key={`target-${handle.id}`}
           id={`target-${handle.id}`}
@@ -212,7 +224,7 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
         />
       ))}
 
-      {handles.map((handle) => (
+      {!isFreehand && handles.map((handle) => (
         <Handle
           key={`source-${handle.id}`}
           id={`source-${handle.id}`}
@@ -226,13 +238,15 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
         />
       ))}
 
-      {isDiamond ? (
+      {isFreehand ? (
+        <FreehandShape points={data.points ?? []} color={data.strokeColor ?? "#818cf8"} size={data.strokeWidth ?? 4} />
+      ) : isDiamond ? (
         <div className="flex h-full w-full items-center justify-center p-4">
           <div
             className={[
               "flex h-full w-full rotate-45 items-center justify-center border shadow-lg transition",
               selected
-                ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-950"
+                ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-[#0B0E14]"
                 : "",
             ].join(" ")}
             style={{
@@ -253,7 +267,7 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
             className={[
               "h-full w-full drop-shadow-lg transition",
               selected
-                ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-950"
+                ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-[#0B0E14]"
                 : "",
             ].join(" ")}
           >
@@ -279,7 +293,7 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
           className={[
             "flex h-full w-full items-center justify-center gap-0 px-4 shadow-lg transition",
             selected
-              ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-950"
+              ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-[#0B0E14]"
               : "",
           ].join(" ")}
         >
@@ -311,7 +325,7 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
           className={[
             "flex h-full w-full items-center justify-center rounded-xl border px-3 text-center text-sm font-medium shadow-lg transition",
             selected
-              ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-950"
+              ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-[#0B0E14]"
               : "",
           ].join(" ")}
           style={{
@@ -327,7 +341,7 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
           className={[
             "flex h-full w-full items-center justify-center rounded-md border px-3 text-center text-sm font-medium shadow-lg transition",
             selected
-              ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-950"
+              ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-[#0B0E14]"
               : "",
           ].join(" ")}
           style={{
@@ -343,7 +357,7 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
           className={[
             "flex h-full w-full items-center justify-center border px-3 text-center text-sm font-medium shadow-lg transition",
             selected
-              ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-950"
+              ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-[#0B0E14]"
               : "",
             isCircle ? "rounded-full" : "",
             isDatabase ? "rounded-[28px]" : "",
@@ -379,8 +393,8 @@ export function DiagramEditorPage() {
   const [prompt, setPrompt] = useState("");
   const [loadingAI, setLoadingAI] = useState(false);
   const [showCollaborators, setShowCollaborators] = useState(false);
-  const [shapeBorderColor, setShapeBorderColor] = useState("#22d3ee");
-  const [lineColor, setLineColor] = useState("#67e8f9");
+  const [shapeBorderColor, setShapeBorderColor] = useState("#475569");
+  const [lineColor, setLineColor] = useState("#818CF8");
 
   const diagramID = Number(useParams().diagramID);
 
@@ -398,8 +412,14 @@ export function DiagramEditorPage() {
 
   const [showVersions, setShowVersions] = useState(false);
   const [showBgPanel, setShowBgPanel] = useState(false);
+  const [showShapePalette, setShowShapePalette] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [activeTool, setActiveTool] = useState<EditorTool>("select");
+  const [brushColor, setBrushColor] = useState("#818cf8");
+  const [brushSize, setBrushSize] = useState(4);
   const [canvasBgColor, setCanvasBgColor] = useState("#020617");
   const [gridColor, setGridColor] = useState("#8b98a9");
+  const navigate = useNavigate();
 
   const title = useMemo(
     () => canvasQuery.data?.diagram.name ?? `Diagram #${diagramID}`,
@@ -649,8 +669,8 @@ export function DiagramEditorPage() {
           position: node.position,
           data: node.data,
           style: node.style ?? {},
-          width: node.width,
-          height: node.height,
+          width: node.width ?? Number(node.style?.width),
+          height: node.height ?? Number(node.style?.height),
           measured: node.measured,
         },
       });
@@ -687,6 +707,37 @@ export function DiagramEditorPage() {
       setDirty(true);
     },
     [createShapeNode, sendMessage, setDirty],
+  );
+
+  const addFreehandStroke = useCallback(
+    (node: FlowNode) => {
+      setNodes((current) => [...current, node]);
+      setDirty(true);
+      sendMessage({
+        type: "node_added",
+        user_id: 0,
+        payload: { node },
+      });
+    },
+    [sendMessage, setDirty],
+  );
+
+  const eraseFreehandStroke = useCallback(
+    (nodeID: string) => {
+      setNodes((current) => current.filter((node) => node.id !== nodeID));
+      setDirty(true);
+      sendMessage({
+        type: "node_deleted",
+        user_id: 0,
+        payload: { node_id: nodeID },
+      });
+      sendMessage({
+        type: "element_activity",
+        user_id: 0,
+        payload: { element_id: nodeID, element_type: "node", action: "deleted" },
+      });
+    },
+    [sendMessage, setDirty],
   );
 
   const onNodesChange = useCallback(
@@ -1173,6 +1224,7 @@ export function DiagramEditorPage() {
           height: node.height,
           style: node.style,
           data: {
+            ...nodeData,
             label: String(nodeData?.label ?? node.id),
             shapeType: String(nodeData?.shapeType ?? "rectangle"),
             bg: String(
@@ -1260,6 +1312,15 @@ export function DiagramEditorPage() {
   }, [flow, deleteSelected]);
 
   useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsFullscreen(false);
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, []);
+
+  useEffect(() => {
     const interval = window.setInterval(() => {
       const now = Date.now();
 
@@ -1297,9 +1358,16 @@ export function DiagramEditorPage() {
 
   return (
     <>
-      <div className="-m-4 h-[calc(100vh-4rem)] overflow-hidden bg-slate-950 md:-m-6">
+      <div
+        className={[
+          "overflow-hidden bg-[#0b0d12]",
+          isFullscreen
+            ? "fixed inset-0 z-[100] h-dvh w-screen"
+            : "relative h-full w-full",
+        ].join(" ")}
+      >
         <div className="relative h-full w-full">
-          <div className="absolute left-4 right-4 top-4 z-20 flex items-center justify-between rounded-2xl border border-white/10 bg-slate-900/90 px-4 py-3 shadow-2xl backdrop-blur">
+          <div className="hidden absolute left-4 right-4 top-4 z-20 items-center justify-between rounded-2xl border border-white/10 bg-slate-900/90 px-4 py-3 shadow-2xl backdrop-blur">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
                 <Workflow className="h-5 w-5" />
@@ -1560,10 +1628,42 @@ export function DiagramEditorPage() {
             </div>
           </div>
 
+          <EditorHeader
+            title={title}
+            nodesCount={nodes.length}
+            edgesCount={edges.length}
+            isDirty={isDirty}
+            isConnected={isConnected}
+            isSaving={saveCanvas.isPending}
+            isFullscreen={isFullscreen}
+            onBack={() => navigate(-1)}
+            onAI={() => setShowAI(true)}
+            onVersions={() => setShowVersions(true)}
+            onShare={() => setShowCollaborators(true)}
+            onFullscreen={() => setIsFullscreen((current) => !current)}
+            onSave={handleSave}
+          />
+
+          <CanvasToolbar
+            shapeBorderColor={shapeBorderColor}
+            lineColor={lineColor}
+            activeTool={activeTool}
+            onSelectTool={() => setActiveTool("select")}
+            onShapes={() => { setActiveTool("select"); setShowShapePalette(true); }}
+            onDraw={() => { setShowShapePalette(false); setActiveTool("draw"); }}
+            onErase={() => { setShowShapePalette(false); setActiveTool("erase"); }}
+            onBackground={() => setShowBgPanel((current) => !current)}
+            onShapeBorderColorChange={handleShapeBorderColorChange}
+            onLineColorChange={handleLineColorChange}
+            onDelete={deleteSelected}
+          />
+
           <ShapePalette
             selectedColor={selectedColor}
             onColorChange={handleColorChange}
             onAddShape={addShape}
+            open={showShapePalette}
+            onOpenChange={setShowShapePalette}
           />
 
           <ReactFlow
@@ -1572,9 +1672,10 @@ export function DiagramEditorPage() {
             edges={edges}
             nodeTypes={nodeTypes}
             connectionMode={ConnectionMode.Loose}
-            nodesDraggable
-            nodesConnectable
-            elementsSelectable
+            nodesDraggable={activeTool === "select"}
+            nodesConnectable={activeTool === "select"}
+            elementsSelectable={activeTool === "select"}
+            panOnDrag={activeTool === "select"}
             onNodesChange={onNodesChange as any}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
@@ -1664,7 +1765,25 @@ export function DiagramEditorPage() {
 
             <ActivityLabels nodes={nodes} activities={activities} />
           </ReactFlow>
-          <div className="absolute right-4 top-24 z-30 flex items-center overflow-hidden rounded-xl border border-white/10 bg-slate-900/90 shadow-xl">
+          <FreehandDrawingLayer
+            tool={activeTool === "select" ? null : activeTool}
+            flow={flow}
+            color={brushColor}
+            size={brushSize}
+            onComplete={(node) => addFreehandStroke(node as FlowNode)}
+            nodes={nodes}
+            onErase={eraseFreehandStroke}
+          />
+          {activeTool === "draw" && (
+            <BrushToolbar
+              color={brushColor}
+              size={brushSize}
+              onColorChange={setBrushColor}
+              onSizeChange={setBrushSize}
+              onSelectMode={() => setActiveTool("select")}
+            />
+          )}
+          <div className="hidden absolute right-4 top-24 z-30 items-center overflow-hidden rounded-xl border border-white/10 bg-slate-900/90 shadow-xl">
             <Button
               variant="ghost"
               size="icon"
@@ -1701,8 +1820,14 @@ export function DiagramEditorPage() {
               <ScanSearch className="h-4 w-4" />
             </Button>
           </div>
+          <ZoomControls
+            zoom={zoom}
+            onZoomOut={() => flow?.zoomOut({ duration: 200 })}
+            onZoomIn={() => flow?.zoomIn({ duration: 200 })}
+            onFit={() => flow?.fitView({ padding: 0.2, duration: 500 })}
+          />
           {showVersions && (
-            <div className="absolute bottom-4 right-4 top-24 z-30 w-[360px] overflow-hidden rounded-2xl border border-white/10 bg-slate-900/95 shadow-2xl backdrop-blur">
+            <div className="hidden absolute bottom-4 right-4 top-24 z-30 w-[360px] overflow-hidden rounded-2xl border border-white/10 bg-slate-900/95 shadow-2xl backdrop-blur">
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                 <div>
                   <h2 className="text-sm font-semibold text-white">
@@ -1729,6 +1854,27 @@ export function DiagramEditorPage() {
               </div>
             </div>
           )}
+          {showAI && (
+            <AIEditorPanel
+              prompt={prompt}
+              tokenCount={user.aiTokenValidation}
+              isLoading={loadingAI}
+              onPromptChange={setPrompt}
+              onClose={() => setShowAI(false)}
+              onGenerate={handleGenerateDiagram}
+            />
+          )}
+          {showBgPanel && (
+            <BackgroundPanel
+              canvasBgColor={canvasBgColor}
+              gridColor={gridColor}
+              onCanvasBgColorChange={(value) => { setCanvasBgColor(value); setDirty(true); }}
+              onGridColorChange={(value) => { setGridColor(value); setDirty(true); }}
+              onReset={() => { setCanvasBgColor("#020617"); setGridColor("#8b98a9"); setDirty(true); }}
+              onClose={() => setShowBgPanel(false)}
+            />
+          )}
+          {showVersions && <VersionsDrawer diagramID={diagramID} onClose={() => setShowVersions(false)} />}
         </div>
       </div>
 

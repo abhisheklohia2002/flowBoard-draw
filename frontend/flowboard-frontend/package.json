@@ -21,6 +21,7 @@
     "class-variance-authority": "latest",
     "clsx": "latest",
     "lucide-react": "latest",
+    "perfect-freehand": "^1.2.3",
     "react": "latest",
     "react-dom": "latest",
     "react-router-dom": "latest",
