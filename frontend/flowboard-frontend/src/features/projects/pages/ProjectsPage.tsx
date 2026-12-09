@@ -1,3 +1,4 @@
+import { MobileWorkspace } from "@/features/mobile/MobileWorkspace";
 import { Button as MobileButton } from "antd-mobile";
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
@@ -27,6 +28,7 @@ export function ProjectsPage() {
   const createProject = useCreateProject();
 
   const [name, setName] = useState("");
+  const [openCreate, setOpenCreate] = useState(false);
   const [description, setDescription] = useState("");
 
   function handleCreate(event: FormEvent<HTMLFormElement>) {
@@ -44,6 +46,7 @@ export function ProjectsPage() {
       {
         onSuccess: () => {
           setName("");
+          setOpenCreate(false);
           setDescription("");
         },
       },
@@ -53,7 +56,15 @@ export function ProjectsPage() {
   const projectCount = projects.data?.length ?? 0;
 
   return (
-    <div className="flow-workspace mx-auto w-full max-w-7xl space-y-8 py-4 sm:px-2 sm:py-6">
+    <>
+    <div className="flow-mobile-only">
+      <MobileWorkspace title="Projects" subtitle="All your workspaces in one place." kind="projects"
+       entries={(projects.data??[]).map(project=>({id:project.id,name:project.name,detail:project.description||"Workspace",href:`/projects/${project.id}`}))}
+       loading={projects.isLoading} failed={projects.isError} reload={()=>void projects.refetch()} open={openCreate}
+       showCreate={()=>setOpenCreate(true)} create={{label:"Create project",name,setName,description,setDescription,
+        submission:handleCreate,pending:createProject.isPending,failed:createProject.isError,close:()=>setOpenCreate(false)}}/>
+    </div>
+    <div className="flow-desktop-only flow-workspace mx-auto w-full max-w-7xl space-y-8 py-4 sm:px-2 sm:py-6">
       {/* Page header */}
       <section className="flow-workspace-hero relative overflow-hidden rounded-3xl border">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.08] via-[#121923] to-violet-500/[0.04]" />
@@ -304,5 +315,6 @@ export function ProjectsPage() {
         <SharedWithMeSection />
       </section>
     </div>
+    </>
   );
 }

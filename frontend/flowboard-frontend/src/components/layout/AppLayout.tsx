@@ -1,3 +1,4 @@
+import { NavBar, TabBar } from "antd-mobile";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -6,6 +7,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   UserCircle,
+  Users,
   Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -30,6 +32,8 @@ export function AppLayout() {
   const location = useLocation();
   const isDiagramPage = location.pathname.startsWith("/diagrams/");
 
+  const activeMobileTab = location.pathname === "/shared" ? "/shared" : location.pathname === "/account" ? "/account" : "/projects";
+  const mobileTitle = activeMobileTab === "/shared" ? "Shared" : activeMobileTab === "/account" ? "Account" : "FlowBoard";
   const [me, setMe] = useState<User | null>(null);
 
   useNotificationStream();
@@ -171,8 +175,12 @@ export function AppLayout() {
             : "lg:pl-[248px]",
         ].join(" ")}
       >
+        {!isDiagramPage && <header className="flow-mobile-app-header">
+          <NavBar backIcon={false} left={<span className="flow-mobile-brand"><Workflow size={20}/></span>}
+            right={<NotificationBell mobile className="h-5 w-5"/>}>{mobileTitle}</NavBar>
+        </header>}
         {/* Header */}
-        <header className={`sticky top-0 z-30 ${isDiagramPage ? "hidden lg:flex" : "flex"} h-16 items-center justify-between border-b border-[#323651] bg-[#141928]/95 px-4 backdrop-blur-xl sm:px-6`}>
+        <header className={`flow-desktop-app-header sticky top-0 z-30 ${isDiagramPage ? "hidden lg:flex" : "flex"} h-16 items-center justify-between border-b border-[#323651] bg-[#141928]/95 px-4 backdrop-blur-xl sm:px-6`}>
           <div className="flex items-center gap-3">
             {/* Mobile brand */}
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500 lg:hidden">
@@ -227,11 +235,18 @@ export function AppLayout() {
           className={
             isDiagramPage
               ? "h-dvh overflow-hidden p-0 lg:h-[calc(100dvh-4rem)]"
-              : "min-h-[calc(100dvh-4rem)] p-4 sm:p-6 lg:p-8"
+              : "flow-mobile-main min-h-[calc(100dvh-4rem)] p-4 sm:p-6 lg:p-8"
           }
         >
           <Outlet />
         </main>
+        {!isDiagramPage && <nav className="flow-mobile-app-nav" aria-label="Mobile workspace navigation">
+          <TabBar activeKey={activeMobileTab} onChange={key=>navigate(key)}>
+            <TabBar.Item key="/projects" title="Projects" icon={<FolderKanban size={23}/>}/>
+            <TabBar.Item key="/shared" title="Shared" icon={<Users size={23}/>}/>
+            <TabBar.Item key="/account" title="Account" icon={<UserCircle size={23}/>}/>
+          </TabBar>
+        </nav>}
       </div>
     </div>
   );

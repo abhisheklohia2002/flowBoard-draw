@@ -1,3 +1,4 @@
+import { AccountWorkspace, SharedWorkspace } from "@/features/mobile/MobileWorkspace";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { AuthPage } from "@/features/auth/pages/AuthPage";
@@ -19,6 +20,8 @@ export const router = createBrowserRouter([
           // { path: "/dashboard", element: <DashboardPage /> },
           { path: "/projects", element: <ProjectsPage /> },
           { path: "/projects/:projectID", element: <ProjectDetailPage /> },
+          { path: "/shared", element: <SharedWorkspace /> },
+          { path: "/account", element: <AccountWorkspace /> },
           { path: "/diagrams/:diagramID", element: <DiagramEditorPage /> },
         ],
       },

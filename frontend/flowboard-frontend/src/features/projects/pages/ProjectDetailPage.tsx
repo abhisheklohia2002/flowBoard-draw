@@ -1,6 +1,7 @@
+import { MobileWorkspace } from "@/features/mobile/MobileWorkspace";
 import { Button as MobileButton } from "antd-mobile";
 import { FormEvent, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,11 +26,13 @@ import { useCreateDiagram, useProjectDiagrams } from "@/features/diagrams/hooks/
 
 export function ProjectDetailPage() {
   const projectID = Number(useParams().projectID);
+  const navigate = useNavigate();
 
   const diagrams = useProjectDiagrams(projectID);
   const createDiagram = useCreateDiagram(projectID);
 
   const [name, setName] = useState("");
+  const [openCreate, setOpenCreate] = useState(false);
 
   function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,8 +46,10 @@ export function ProjectDetailPage() {
         name: diagramName,
       },
       {
-        onSuccess: () => {
+        onSuccess: (board) => {
           setName("");
+          setOpenCreate(false);
+          if (openCreate && Number.isFinite(board.id)) navigate(`/diagrams/${board.id}`);
         },
       },
     );
@@ -53,7 +58,15 @@ export function ProjectDetailPage() {
   const diagramCount = diagrams.data?.length ?? 0;
 
   return (
-    <div className="flow-workspace mx-auto w-full max-w-7xl space-y-8 py-4 sm:px-2 sm:py-6">
+    <>
+    <div className="flow-mobile-only">
+      <MobileWorkspace title="Boards" subtitle="Draw, edit, or open an existing diagram." kind="boards" back="/projects"
+       entries={(diagrams.data??[]).map(board=>({id:board.id,name:board.name,detail:"Diagram",href:`/diagrams/${board.id}`}))}
+       loading={diagrams.isLoading} failed={diagrams.isError} reload={()=>void diagrams.refetch()} open={openCreate}
+       showCreate={()=>setOpenCreate(true)} create={{label:"Create board",name,setName,
+        submission:handleCreate,pending:createDiagram.isPending,failed:createDiagram.isError,close:()=>setOpenCreate(false)}}/>
+    </div>
+    <div className="flow-desktop-only flow-workspace mx-auto w-full max-w-7xl space-y-8 py-4 sm:px-2 sm:py-6">
       {/* Back */}
       <Link
         to="/projects"
@@ -300,5 +313,6 @@ export function ProjectDetailPage() {
           )}
       </section>
     </div>
+    </>
   );
 }
