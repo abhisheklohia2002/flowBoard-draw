@@ -51,11 +51,11 @@ export function AppLayout() {
   }, [navigate, setUser]);
 
   return (
-    <div className="min-h-dvh bg-[#0B0F14] text-slate-100">
+    <div className="flow-app-shell min-h-dvh text-slate-100">
       {/* Desktop sidebar */}
       <aside
         className={[
-          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[#202A38] bg-[#0E131B] transition-[width] duration-300 lg:flex",
+          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[#202A38] bg-[#141928] transition-[width] duration-300 lg:flex",
           sidebarCollapsed ? "w-[76px]" : "w-[248px]",
         ].join(" ")}
       >
@@ -172,7 +172,7 @@ export function AppLayout() {
         ].join(" ")}
       >
         {/* Header */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#202A38] bg-[#0D121A]/95 px-4 backdrop-blur-xl sm:px-6">
+        <header className={`sticky top-0 z-30 ${isDiagramPage ? "hidden lg:flex" : "flex"} h-16 items-center justify-between border-b border-[#323651] bg-[#141928]/95 px-4 backdrop-blur-xl sm:px-6`}>
           <div className="flex items-center gap-3">
             {/* Mobile brand */}
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500 lg:hidden">
@@ -226,7 +226,7 @@ export function AppLayout() {
         <main
           className={
             isDiagramPage
-              ? "h-[calc(100dvh-4rem)] overflow-hidden p-0"
+              ? "h-dvh overflow-hidden p-0 lg:h-[calc(100dvh-4rem)]"
               : "min-h-[calc(100dvh-4rem)] p-4 sm:p-6 lg:p-8"
           }
         >

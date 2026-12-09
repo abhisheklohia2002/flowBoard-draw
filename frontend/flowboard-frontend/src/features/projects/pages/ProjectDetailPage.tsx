@@ -1,3 +1,4 @@
+import { Button as MobileButton } from "antd-mobile";
 import { FormEvent, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -52,7 +53,7 @@ export function ProjectDetailPage() {
   const diagramCount = diagrams.data?.length ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="flow-workspace mx-auto w-full max-w-7xl space-y-8 py-4 sm:px-2 sm:py-6">
       {/* Back */}
       <Link
         to="/projects"
@@ -63,7 +64,7 @@ export function ProjectDetailPage() {
       </Link>
 
       {/* Header */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#263142] bg-[#121923]">
+      <section className="flow-workspace-hero relative overflow-hidden rounded-3xl border">
         {/* decorative background */}
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-violet-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl" />
@@ -81,7 +82,8 @@ export function ProjectDetailPage() {
                 </span>
               </div>
 
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              <p className="flow-eyebrow mb-2">WORKSPACE / DIAGRAMS</p>
+              <h1 className="flow-workspace-heading">
                 Project workspace
               </h1>
 
@@ -93,7 +95,7 @@ export function ProjectDetailPage() {
           </div>
 
           {/* Counter */}
-          <div className="flex min-w-[160px] items-center gap-3 rounded-2xl border border-[#263142] bg-[#151E2B] p-4 shadow-sm backdrop-blur">
+          <div className="flex min-w-[160px] items-center gap-3 rounded-2xl border border-[#323651] bg-[#22263b] p-4 shadow-sm backdrop-blur">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10">
               <Network className="h-5 w-5 text-violet-600 dark:text-violet-400" />
             </div>
@@ -107,8 +109,8 @@ export function ProjectDetailPage() {
       </section>
 
       {/* Create diagram */}
-      <Card className="overflow-hidden border-[#263142] bg-[#121923] shadow-xl shadow-black/10">
-        <CardHeader className="border-b border-[#263142] bg-[#151E2B] px-5 py-5 sm:px-6">
+      <Card className="overflow-hidden border-[#323651] bg-[#171d2c] shadow-xl shadow-black/10">
+        <CardHeader className="border-b border-[#323651] bg-[#22263b] px-5 py-5 sm:px-6">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10">
               <FilePlus2 className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
@@ -139,11 +141,11 @@ export function ProjectDetailPage() {
                 placeholder="Authentication architecture"
                 autoComplete="off"
                 required
-                className="h-11 border-[#263142] bg-[#0F1620]"
+                className="h-11 border-[#323651] bg-[#0F1620]"
               />
             </div>
 
-            <Button
+            <MobileButton color="primary"
               type="submit"
               disabled={createDiagram.isPending || !name.trim()}
               className="h-11 w-full gap-2 bg-indigo-500 text-white hover:bg-indigo-400 sm:w-auto"
@@ -153,7 +155,7 @@ export function ProjectDetailPage() {
               {createDiagram.isPending
                 ? "Creating..."
                 : "Create diagram"}
-            </Button>
+            </MobileButton>
           </form>
 
           {createDiagram.isError && (
@@ -178,7 +180,7 @@ export function ProjectDetailPage() {
           </div>
 
           {diagramCount > 0 && (
-            <span className="hidden rounded-full border border-[#263142] bg-[#151E2B] px-3 py-1 text-xs font-medium text-muted-foreground sm:inline-flex">
+            <span className="hidden rounded-full border border-[#323651] bg-[#22263b] px-3 py-1 text-xs font-medium text-muted-foreground sm:inline-flex">
               {diagramCount}{" "}
               {diagramCount === 1 ? "diagram" : "diagrams"}
             </span>
@@ -191,7 +193,7 @@ export function ProjectDetailPage() {
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="h-[185px] animate-pulse rounded-2xl border border-[#263142] bg-[#121923] p-5"
+                className="h-[185px] animate-pulse rounded-2xl border border-[#323651] bg-[#171d2c] p-5"
               >
                 <div className="h-11 w-11 rounded-xl bg-muted" />
                 <div className="mt-6 h-4 w-1/2 rounded bg-muted" />
@@ -232,7 +234,7 @@ export function ProjectDetailPage() {
         {!diagrams.isLoading &&
           !diagrams.isError &&
           diagramCount === 0 && (
-            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-3xl border border-dashed border-[#263142] bg-[#101720] p-8 text-center">
+            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-3xl border border-dashed border-[#323651] bg-[#101720] p-8 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/10">
                 <Network className="h-7 w-7 text-violet-600 dark:text-violet-400" />
               </div>
@@ -259,7 +261,7 @@ export function ProjectDetailPage() {
                   to={`/diagrams/${diagram.id}`}
                   className="group min-w-0"
                 >
-                  <Card className="relative h-full min-h-[190px] overflow-hidden border-[#263142] bg-[#121923] transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-500/40 hover:bg-[#151E2B] hover:shadow-xl hover:shadow-black/20">
+                  <Card className="relative h-full min-h-[190px] overflow-hidden border-[#323651] bg-[#171d2c] transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-500/40 hover:bg-[#22263b] hover:shadow-xl hover:shadow-black/20">
                     {/* Top accent */}
                     <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 via-indigo-500 to-purple-500 opacity-0 transition-opacity group-hover:opacity-100" />
 

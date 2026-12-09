@@ -1,3 +1,4 @@
+import { Button as MobileButton } from "antd-mobile";
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -52,9 +53,9 @@ export function ProjectsPage() {
   const projectCount = projects.data?.length ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="flow-workspace mx-auto w-full max-w-7xl space-y-8 py-4 sm:px-2 sm:py-6">
       {/* Page header */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#263142] bg-[#121923]">
+      <section className="flow-workspace-hero relative overflow-hidden rounded-3xl border">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.08] via-[#121923] to-violet-500/[0.04]" />
 
         <div className="relative flex flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
@@ -64,7 +65,8 @@ export function ProjectsPage() {
             </div>
 
             <div>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              <p className="flow-eyebrow mb-2">WORKSPACE / PROJECTS</p>
+              <h1 className="flow-workspace-heading">
                 Your projects
               </h1>
 
@@ -76,7 +78,7 @@ export function ProjectsPage() {
           </div>
 
           <div className="flex w-full items-center gap-3 lg:w-auto">
-            <div className="flex flex-1 items-center gap-3 rounded-2xl border border-[#263142] bg-[#151E2B] px-4 py-3 shadow-sm lg:min-w-[170px]">
+            <div className="flex flex-1 items-center gap-3 rounded-2xl border border-[#323651] bg-[#22263b] px-4 py-3 shadow-sm lg:min-w-[170px]">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                 <FolderKanban className="h-4 w-4 text-indigo-400" />
               </div>
@@ -93,8 +95,8 @@ export function ProjectsPage() {
       </section>
 
       {/* Create project */}
-      <Card className="overflow-hidden rounded-2xl border-[#263142] bg-[#121923] shadow-xl shadow-black/10">
-        <CardHeader className="border-b border-[#263142] bg-[#151E2B] px-5 py-5 sm:px-6">
+      <Card className="overflow-hidden rounded-2xl border-[#323651] bg-[#171d2c] shadow-xl shadow-black/10">
+        <CardHeader className="border-b border-[#323651] bg-[#22263b] px-5 py-5 sm:px-6">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
               <Plus className="h-5 w-5 text-indigo-400" />
@@ -124,7 +126,7 @@ export function ProjectsPage() {
                 placeholder="Payment Gateway"
                 autoComplete="off"
                 required
-                className="border-[#263142] bg-[#0F1620] focus-visible:ring-indigo-400"
+                className="border-[#323651] bg-[#0F1620] focus-visible:ring-indigo-400"
               />
             </div>
 
@@ -137,19 +139,19 @@ export function ProjectsPage() {
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Backend architecture and payment flows"
                 autoComplete="off"
-                className="border-[#263142] bg-[#0F1620] focus-visible:ring-indigo-400"
+                className="border-[#323651] bg-[#0F1620] focus-visible:ring-indigo-400"
               />
             </div>
 
-            <Button
+            <MobileButton color="primary"
               type="submit"
-              className="h-10 w-full gap-2 bg-indigo-500 text-white hover:bg-indigo-400 lg:w-auto"
+              className="flow-primary-action w-full lg:w-auto"
               disabled={createProject.isPending || !name.trim()}
             >
               <Plus className="h-4 w-4" />
 
               {createProject.isPending ? "Creating..." : "Create project"}
-            </Button>
+            </MobileButton>
           </form>
 
           {createProject.isError && (
@@ -174,7 +176,7 @@ export function ProjectsPage() {
           </div>
 
           {!projects.isLoading && projectCount > 0 && (
-            <span className="hidden rounded-full border border-[#263142] bg-[#151E2B] px-3 py-1 text-xs font-medium text-slate-400 sm:inline-flex">
+            <span className="hidden rounded-full border border-[#323651] bg-[#22263b] px-3 py-1 text-xs font-medium text-slate-400 sm:inline-flex">
               {projectCount} {projectCount === 1 ? "project" : "projects"}
             </span>
           )}
@@ -186,7 +188,7 @@ export function ProjectsPage() {
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="h-[190px] animate-pulse rounded-2xl border border-[#263142] bg-[#121923] p-5"
+                className="h-[190px] animate-pulse rounded-2xl border border-[#323651] bg-[#171d2c] p-5"
               >
                 <div className="h-11 w-11 rounded-xl bg-muted" />
 
@@ -229,7 +231,7 @@ export function ProjectsPage() {
         {!projects.isLoading &&
           !projects.isError &&
           projectCount === 0 && (
-            <Card className="rounded-3xl border-dashed border-[#263142] bg-[#101720]">
+            <Card className="rounded-3xl border-dashed border-[#323651] bg-[#101720]">
               <CardContent className="flex min-h-[260px] flex-col items-center justify-center px-5 py-12 text-center">
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
                   <FolderKanban className="h-6 w-6 text-primary" />
@@ -258,7 +260,7 @@ export function ProjectsPage() {
                   to={`/projects/${project.id}`}
                   className="group min-w-0"
                 >
-                  <Card className="relative h-full min-h-[190px] overflow-hidden rounded-2xl border-[#263142] bg-[#121923] transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-500/40 hover:bg-[#151E2B] hover:shadow-xl hover:shadow-black/20">
+                  <Card className="relative h-full min-h-[190px] overflow-hidden rounded-2xl border-[#323651] bg-[#171d2c] transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-500/40 hover:bg-[#22263b] hover:shadow-xl hover:shadow-black/20">
                     <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/70 via-primary to-primary/30 opacity-0 transition-opacity group-hover:opacity-100" />
 
                     <CardHeader className="h-full p-5 sm:p-6">
@@ -298,7 +300,7 @@ export function ProjectsPage() {
       </section>
 
       {/* Shared projects */}
-      <section className="border-t border-[#263142] pt-8">
+      <section className="border-t border-[#323651] pt-8">
         <SharedWithMeSection />
       </section>
     </div>
