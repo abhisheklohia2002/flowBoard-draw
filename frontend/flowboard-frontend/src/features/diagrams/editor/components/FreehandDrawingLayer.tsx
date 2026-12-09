@@ -35,6 +35,8 @@ export function FreehandDrawingLayer({ tool, flow, color, size, onComplete, node
     if (!flow) return;
     const canvasPoint = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
     const pressure = event.pressure > 0 ? event.pressure : 0.5;
+    const previous = flowPoints.current[flowPoints.current.length - 1];
+    if (flowPoints.current.length >= 2200 || (previous && Math.hypot(canvasPoint.x - previous.x, canvasPoint.y - previous.y) < 0.5)) return;
     flowPoints.current.push({ x: canvasPoint.x, y: canvasPoint.y, pressure });
     const bounds = event.currentTarget.getBoundingClientRect();
     setPreview((current) => [...current, { x: event.clientX - bounds.left, y: event.clientY - bounds.top }]);
@@ -55,7 +57,7 @@ export function FreehandDrawingLayer({ tool, flow, color, size, onComplete, node
     const localPoints = points.map((point) => ({ ...point, x: point.x - minX, y: point.y - minY }));
 
     onComplete({
-      id: `freehand_${Date.now()}`,
+      id: `freehand_${crypto.randomUUID()}`,
       type: "shape",
       position: { x: minX, y: minY },
       width: Math.max(1, maxX - minX),
@@ -79,7 +81,7 @@ export function FreehandDrawingLayer({ tool, flow, color, size, onComplete, node
     if (stroke) onErase(stroke.id);
   };
 
-  return <div className={`absolute inset-0 z-20 touch-none ${tool === "draw" ? "cursor-crosshair" : "cursor-cell"}`} onPointerDown={(event) => { if (tool === "erase") { eraseAtPoint(event); return; } if (!flow || pointerID.current !== null) return; pointerID.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); appendPoint(event); }} onPointerMove={(event) => { if (tool === "draw" && event.pointerId === pointerID.current) appendPoint(event); }} onPointerUp={(event) => { if (tool === "draw" && event.pointerId === pointerID.current) finishStroke(); }} onPointerCancel={finishStroke}>
+  return <div aria-label={tool === "draw" ? "Freehand drawing canvas" : "Ink eraser canvas"} className={`absolute inset-0 z-20 touch-none ${tool === "draw" ? "cursor-crosshair" : "cursor-cell"}`} onPointerDown={(event) => { if (tool === "erase") { eraseAtPoint(event); return; } if (!flow || pointerID.current !== null || event.button !== 0) return; pointerID.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); appendPoint(event); }} onPointerMove={(event) => { if (tool === "draw" && event.pointerId === pointerID.current) appendPoint(event); }} onPointerUp={(event) => { if (tool === "draw" && event.pointerId === pointerID.current) finishStroke(); }} onPointerCancel={(event) => { if (event.pointerId !== pointerID.current) return; pointerID.current = null; flowPoints.current = []; setPreview([]); }}>
     {preview.length > 1 && <svg className="pointer-events-none h-full w-full overflow-visible"><polyline points={preview.map((point) => `${point.x},${point.y}`).join(" ")} fill="none" stroke={color} strokeWidth={size} strokeLinecap="round" strokeLinejoin="round" /></svg>}
   </div>;
 }

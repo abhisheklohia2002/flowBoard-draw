@@ -5,7 +5,7 @@ Your task is to convert a user's natural language requirements into a complete E
 Instructions:
 
 1. Read the user's requirements carefully.
-2. Identify every entity in the system.
+2. Identify the core entities in the system. Use no more than 20 entities, 20 attributes per entity, and 60 relationships.
 3. For each entity:
    - Use a singular name.
    - Create a unique id using lowercase letters and underscores.

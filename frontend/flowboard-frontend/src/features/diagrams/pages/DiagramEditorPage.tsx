@@ -51,7 +51,6 @@ import { useCanvas, useSaveCanvas } from "../hooks/useDiagrams";
 import { useCanvasStore } from "@/features/canvas/store/canvasStore";
 import { Button } from "@/components/ui/button";
 import type { ShapeDefinition } from "@/features/canvas/config/shapes";
-import { ShapePalette } from "@/features/canvas/components/ShapePalette";
 import { NODE_COLORS, type NodeColor } from "@/features/canvas/config/colors";
 import { CollaborateDialog } from "@/features/collaboration/components/CollaborateDialog";
 import { useDiagramRealtime } from "@/features/realtime/hook/useDiagramRealtime";
@@ -67,6 +66,7 @@ import { VersionsDrawer } from "../components/editor/VersionsDrawer";
 import { FreehandDrawingLayer } from "../editor/components/FreehandDrawingLayer";
 import { BrushToolbar } from "../editor/components/BrushToolbar";
 import type { EditorTool, FreehandPoint } from "../editor/types/editor.types";
+import type { DiagramAttribute, DraftDiagram } from "../editor/types/ai-diagram";
 import { FreehandShape } from "@/features/canvas/shapes/FreehandShape";
 
 type ShapeNodeData = {
@@ -78,6 +78,7 @@ type ShapeNodeData = {
   points?: FreehandPoint[];
   strokeColor?: string;
   strokeWidth?: number;
+  attributes?: DiagramAttribute[];
   [key: string]: unknown;
 };
 
@@ -240,6 +241,15 @@ function ShapeNode({ data, selected }: NodeProps<ShapeNodeType>) {
 
       {isFreehand ? (
         <FreehandShape points={data.points ?? []} color={data.strokeColor ?? "#818cf8"} size={data.strokeWidth ?? 4} />
+      ) : shapeType === "entity" ? (
+        <div className={`flow-entity ${selected ? "flow-entity-selected" : ""}`} style={{borderColor: data.border, background: data.bg, color: data.text}}>
+          <div className="flow-entity-title">{data.label}</div>
+          <div className="flow-entity-fields nowheel">
+            {(Array.isArray(data.attributes) ? data.attributes : []).map((attr, index) => (
+              <div key={index}><span>{attr.primaryKey ? "PK · " : ""}{attr.name}</span><small>{attr.type}{attr.nullable ? "?" : ""}</small></div>
+            ))}
+          </div>
+        </div>
       ) : isDiamond ? (
         <div className="flex h-full w-full items-center justify-center p-4">
           <div
@@ -391,7 +401,8 @@ export function DiagramEditorPage() {
 
   const [showAI, setShowAI] = useState(false);
   const [prompt, setPrompt] = useState("");
-  const [loadingAI, setLoadingAI] = useState(false);
+  const [aiDraft, setAiDraft] = useState<DraftDiagram | null>(null);
+  const [aiError, setAiError] = useState("");
   const [showCollaborators, setShowCollaborators] = useState(false);
   const [shapeBorderColor, setShapeBorderColor] = useState("#475569");
   const [lineColor, setLineColor] = useState("#818CF8");
@@ -412,12 +423,11 @@ export function DiagramEditorPage() {
 
   const [showVersions, setShowVersions] = useState(false);
   const [showBgPanel, setShowBgPanel] = useState(false);
-  const [showShapePalette, setShowShapePalette] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [activeTool, setActiveTool] = useState<EditorTool>("select");
-  const [brushColor, setBrushColor] = useState("#818cf8");
+  const [activeTool, setActiveTool] = useState<EditorTool>("draw");
+  const [brushColor, setBrushColor] = useState("#b9abff");
   const [brushSize, setBrushSize] = useState(4);
-  const [canvasBgColor, setCanvasBgColor] = useState("#020617");
+  const [canvasBgColor, setCanvasBgColor] = useState("#0e1421");
   const [gridColor, setGridColor] = useState("#8b98a9");
   const navigate = useNavigate();
 
@@ -1128,82 +1138,70 @@ export function DiagramEditorPage() {
 
   const generateDiagram = useGenerateDiagram(diagramID, user.id);
   const handleGenerateDiagram = () => {
-    setLoadingAI(!loadingAI);
-
-    generateDiagram.mutate(
-      {
-        userMessage: prompt,
-        diagram: diagramID,
+    const cleaned = prompt.trim();
+    if (!cleaned || generateDiagram.isPending || user.aiTokenValidation <= 0) return;
+    setAiError("");
+    setAiDraft(null);
+    generateDiagram.mutate(cleaned, {
+      onSuccess: (response) => {
+        if (response.user) setUser(response.user);
+        setAiDraft(response.data);
       },
-      {
-        onSuccess: (response: any) => {
-          setLoadingAI(false);
-          setShowAI(false);
-          setPrompt("");
-          setUser(response?.user);
-          const aiNodes: FlowNode[] = response.data.entities.map(
-            (entity: any, index: number) => ({
-              id: entity.id,
-              type: "shape",
-              position: {
-                x: index * 250,
-                y: 0,
-              },
-              style: {
-                width: 240,
-                height: 180,
-              },
-              data: {
-                label: entity.name,
-                shapeType: "rectangle",
-                bg: "#0f172a",
-                border: "#22d3ee",
-                text: "#ffffff",
-                attributes: entity.attributes,
-              },
-            }),
-          );
-
-          const aiEdges: FlowEdge[] = response.data.relationships.map(
-            (relationship: any) => ({
-              id: `${relationship.from}-${relationship.to}`,
-              source: relationship.from,
-              target: relationship.to,
-              type: "smoothstep",
-              label: relationship.type,
-              animated: false,
-              style: {
-                stroke: "#67e8f9",
-                strokeWidth: 2,
-              },
-            }),
-          );
-
-          const { nodes: layoutedNodes, edges: layoutedEdges } =
-            getLayoutedElements(aiNodes, aiEdges);
-
-          setNodes(layoutedNodes as any);
-          setEdges(layoutedEdges);
-
-          requestAnimationFrame(() => {
-            flow?.fitView({
-              padding: 0.2,
-              duration: 500,
-            });
-          });
-
-          setShowAI(false);
-          setPrompt("");
-        },
-        onError: (error: any) => {
-          console.error(error);
-          setShowAI(false);
-          setLoadingAI(false);
-          setPrompt("");
-        },
+      onError: (error) => {
+        const server = (error as { response?: { data?: { message?: string }; status?: number } }).response;
+        setAiError(server?.status === 404 ? "AI preview is not available on this server yet." :
+          server?.data?.message || (server ? "Couldn’t generate a diagram. Your drawing is unchanged." : error.message));
       },
-    );
+    });
   };
+
+  const insertDraft = () => {
+    if (!aiDraft || generateDiagram.isPending) return;
+    const groupID = crypto.randomUUID();
+    const ids = new Map(aiDraft.entities.map((entity, index) => [entity.id, `ai_${groupID}_${index}`]));
+    const draftNodes: FlowNode[] = aiDraft.entities.map((entity) => {
+      const height = Math.min(280, Math.max(108, 58 + entity.attributes.length * 22));
+      return {
+        id: ids.get(entity.id)!, type: "shape", position: { x: 0, y: 0 },
+        style: { width: 260, height }, width: 260, height,
+        data: { label: entity.name, shapeType: "entity", bg: "#172139", border: "#a69aff", text: "#f4f1ff", attributes: entity.attributes },
+      };
+    });
+    const draftEdges: FlowEdge[] = aiDraft.relationships.map((relationship, index) => ({
+      id: `ai_${groupID}_edge_${index}`,
+      source: ids.get(relationship.from)!, target: ids.get(relationship.to)!,
+      sourceHandle: "source-bottom", targetHandle: "target-top", type: "smoothstep",
+      label: relationship.label.trim() ? `${relationship.label} · ${relationship.type}` : relationship.type,
+      style: { stroke: "#a69aff", strokeWidth: 2 },
+    }));
+    const layout = getLayoutedElements(draftNodes, draftEdges);
+    const container = document.querySelector(".flow-editor")?.getBoundingClientRect();
+    const center = container && flow ? flow.screenToFlowPosition({x: container.left + container.width / 2, y: container.top + container.height / 2}) : {x: 0, y: 0};
+    const right = nodes.reduce((x, node) => Math.max(x, node.position.x + (node.measured?.width ?? node.width ?? 260)), center.x);
+    const top = Math.min(...layout.nodes.map(n => n.position.y));
+    const left = Math.min(...layout.nodes.map(n => n.position.x));
+    const added = (layout.nodes as FlowNode[]).map(n => ({
+      ...n, position: {x: n.position.x - left + (nodes.length ? right + 140 : center.x - 130), y: n.position.y - top + center.y - 80},
+    }));
+    setNodes(current => [...current, ...added]);
+    setEdges(current => [...current, ...draftEdges]);
+    added.forEach(node => sendMessage({type: "node_added", user_id: 0, payload: {node}}));
+    draftEdges.forEach(edge => sendMessage({type: "edge_added", user_id: 0, payload: {edge}}));
+    setDirty(true);
+    setActiveTool("select");
+    setAiDraft(null);
+    setPrompt("");
+    setShowAI(false);
+    requestAnimationFrame(() => {
+      if (added.length === 1) {
+        const n = added[0];
+        void flow?.setCenter(n.position.x + 130, n.position.y + (n.height ?? 108) / 2, {zoom: 0.85, duration: 300});
+      } else {
+        void flow?.fitView({nodes: added.map(n => ({id: n.id})), padding: 0.26, duration: 350});
+      }
+    });
+  };
+
   useEffect(() => {
     setCurrentDiagramID(diagramID);
   }, [diagramID, setCurrentDiagramID]);
@@ -1360,274 +1358,13 @@ export function DiagramEditorPage() {
     <>
       <div
         className={[
-          "overflow-hidden bg-[#0b0d12]",
+          "flow-editor overflow-hidden bg-[#0b0d12]",
           isFullscreen
             ? "fixed inset-0 z-[100] h-dvh w-screen"
             : "relative h-full w-full",
         ].join(" ")}
       >
         <div className="relative h-full w-full">
-          <div className="hidden absolute left-4 right-4 top-4 z-20 items-center justify-between rounded-2xl border border-white/10 bg-slate-900/90 px-4 py-3 shadow-2xl backdrop-blur">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300">
-                <Workflow className="h-5 w-5" />
-              </div>
-
-              <div className="min-w-0">
-                <h1 className="truncate text-sm font-semibold text-white">
-                  {title}
-                </h1>
-
-                <p className="text-xs text-slate-400">
-                  {nodes.length} nodes · {edges.length} edges
-                  {isDirty ? " · Unsaved changes" : " · Saved"}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-full border border-white/10 bg-slate-800 px-3 py-1 text-xs text-slate-300">
-                <span
-                  className={[
-                    "h-2 w-2 rounded-full",
-                    isConnected ? "bg-emerald-400" : "bg-red-400",
-                  ].join(" ")}
-                />
-                {isConnected ? "Live" : "Offline"}
-              </div>
-            </div>
-
-            <div className="relative flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-white/10 bg-slate-800 text-slate-100 hover:bg-slate-700 ml-3"
-                onClick={() => setShowAI(true)}
-              >
-                <Bot className="mr-2 h-4 w-4" />
-                AI
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-white/10 bg-slate-800 text-slate-100 hover:bg-slate-700"
-                onClick={() => setShowVersions(true)}
-              >
-                <Clock className="mr-2 h-4 w-4" />
-                Versions
-              </Button>
-
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-white/10 bg-slate-800 text-slate-100 hover:bg-slate-700"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setShowBgPanel((current) => !current);
-                }}
-              >
-                <Palette className="mr-2 h-4 w-4" />
-                Background
-              </Button>
-
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-white/10 bg-slate-800 text-slate-100 hover:bg-slate-700"
-                onClick={() => setShowCollaborators(true)}
-              >
-                <Share2 className="mr-2 h-4 w-4" />
-                Collaborate
-              </Button>
-
-              <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-800 px-3 py-2">
-                <span className="text-xs text-slate-300">Border</span>
-
-                <input
-                  type="color"
-                  value={shapeBorderColor}
-                  onChange={(event) =>
-                    handleShapeBorderColorChange(event.target.value)
-                  }
-                  className="h-6 w-7 cursor-pointer rounded border border-white/10 bg-transparent"
-                  title="Shape border color"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-800 px-3 py-2">
-                <span className="text-xs text-slate-300">Line</span>
-
-                <input
-                  type="color"
-                  value={lineColor}
-                  onChange={(event) =>
-                    handleLineColorChange(event.target.value)
-                  }
-                  className="h-6 w-7 cursor-pointer rounded border border-white/10 bg-transparent"
-                  title="Connection line color"
-                />
-              </div>
-
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-white/10 bg-slate-800 text-slate-100 hover:bg-slate-700"
-                onClick={deleteSelected}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </Button>
-
-              <Button
-                size="sm"
-                onClick={handleSave}
-                disabled={!isDirty || saveCanvas.isPending}
-                className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"
-              >
-                <Save className="mr-2 h-4 w-4" />
-                {saveCanvas.isPending ? "Saving..." : "Save"}
-              </Button>
-
-              {showAI && (
-                <div
-                  className="absolute right-42 top-15 z-40 w-96 rounded-2xl border border-white/10 bg-slate-900/95 p-4 shadow-2xl backdrop-blur"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="flex justify-between items-center mb-4">
-                    <span className="text-sm font-semibold text-white">
-                      Remaining AI generations:{" "}
-                      <span className="text-md font-bold">
-                        {user.aiTokenValidation}
-                      </span>
-                    </span>
-                    <span className="text-sm font-semibold text-white">
-                      Generate Diagram
-                    </span>
-                  </div>
-
-                  <textarea
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    rows={5}
-                    placeholder="Describe your ER diagram..."
-                    className="w-full rounded-lg border border-white/10 bg-slate-950 p-3 text-white outline-none"
-                  />
-
-                  <div className="mt-4 flex justify-end gap-2">
-                    <Button variant="ghost" onClick={() => setShowAI(false)}>
-                      Cancel
-                    </Button>
-
-                    <Button
-                      variant={"outline"}
-                      disabled={
-                        loadingAI || user.aiTokenValidation <= 0 || prompt == ""
-                      }
-                      onClick={handleGenerateDiagram}
-                    >
-                      {user.aiTokenValidation == 0 ? <Lock size={15} /> : null}{" "}
-                      {loadingAI ? "Generating..." : "Generate"}
-                    </Button>
-                  </div>
-                </div>
-              )}
-              {showBgPanel && (
-                <div
-                  className="absolute right-0 top-14 z-40 w-72 rounded-2xl border border-white/10 bg-slate-900/95 p-4 shadow-2xl backdrop-blur"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <div className="mb-4">
-                    <h2 className="text-sm font-semibold text-white">
-                      Canvas Background
-                    </h2>
-                    <p className="text-xs text-slate-400">
-                      Change canvas and grid color.
-                    </p>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div>
-                      <label className="mb-2 block text-xs font-medium text-slate-300">
-                        Canvas color
-                      </label>
-
-                      <div className="flex items-center gap-3">
-                        <input
-                          type="color"
-                          value={canvasBgColor}
-                          onChange={(event) => {
-                            setCanvasBgColor(event.target.value);
-                            setDirty(true);
-                          }}
-                          className="h-10 w-12 cursor-pointer rounded border border-white/10 bg-transparent"
-                        />
-
-                        <input
-                          value={canvasBgColor}
-                          onChange={(event) => {
-                            setCanvasBgColor(event.target.value);
-                            setDirty(true);
-                          }}
-                          className="h-10 flex-1 rounded-lg border border-white/10 bg-slate-950 px-3 text-sm text-white outline-none focus:border-cyan-400"
-                          placeholder="#020617"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-xs font-medium text-slate-300">
-                        Grid color
-                      </label>
-
-                      <div className="flex items-center gap-3">
-                        <input
-                          type="color"
-                          value={gridColor}
-                          onChange={(event) => {
-                            setGridColor(event.target.value);
-                            setDirty(true);
-                          }}
-                          className="h-10 w-12 cursor-pointer rounded border border-white/10 bg-transparent"
-                        />
-
-                        <input
-                          value={gridColor}
-                          onChange={(event) => {
-                            setGridColor(event.target.value);
-                            setDirty(true);
-                          }}
-                          className="h-10 flex-1 rounded-lg border border-white/10 bg-slate-950 px-3 text-sm text-white outline-none focus:border-cyan-400"
-                          placeholder="#8b98a9"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="border-white/10 bg-slate-800 text-slate-100 hover:bg-slate-700"
-                        onClick={() => {
-                          setCanvasBgColor("#020617");
-                          setGridColor("#8b98a9");
-                          setDirty(true);
-                        }}
-                      >
-                        Reset
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"
-                        onClick={() => setShowBgPanel(false)}
-                      >
-                        Done
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
           <EditorHeader
             title={title}
             nodesCount={nodes.length}
@@ -1645,25 +1382,12 @@ export function DiagramEditorPage() {
           />
 
           <CanvasToolbar
-            shapeBorderColor={shapeBorderColor}
-            lineColor={lineColor}
             activeTool={activeTool}
             onSelectTool={() => setActiveTool("select")}
-            onShapes={() => { setActiveTool("select"); setShowShapePalette(true); }}
-            onDraw={() => { setShowShapePalette(false); setActiveTool("draw"); }}
-            onErase={() => { setShowShapePalette(false); setActiveTool("erase"); }}
-            onBackground={() => setShowBgPanel((current) => !current)}
-            onShapeBorderColorChange={handleShapeBorderColorChange}
-            onLineColorChange={handleLineColorChange}
+            onDraw={() => { setShowBgPanel(false); setActiveTool("draw"); }}
+            onErase={() => { setShowBgPanel(false); setActiveTool("erase"); }}
+            onBackground={() => setShowBgPanel(current => !current)}
             onDelete={deleteSelected}
-          />
-
-          <ShapePalette
-            selectedColor={selectedColor}
-            onColorChange={handleColorChange}
-            onAddShape={addShape}
-            open={showShapePalette}
-            onOpenChange={setShowShapePalette}
           />
 
           <ReactFlow
@@ -1858,10 +1582,13 @@ export function DiagramEditorPage() {
             <AIEditorPanel
               prompt={prompt}
               tokenCount={user.aiTokenValidation}
-              isLoading={loadingAI}
-              onPromptChange={setPrompt}
+              isLoading={generateDiagram.isPending}
+              error={aiError}
+              draft={aiDraft}
+              onPromptChange={(value) => { setPrompt(value); setAiDraft(null); setAiError(""); }}
               onClose={() => setShowAI(false)}
               onGenerate={handleGenerateDiagram}
+              onInsert={insertDraft}
             />
           )}
           {showBgPanel && (

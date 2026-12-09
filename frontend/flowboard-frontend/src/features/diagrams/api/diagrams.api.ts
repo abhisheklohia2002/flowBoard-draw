@@ -1,3 +1,4 @@
+import { parsePreview, type DraftResponse } from "../editor/types/ai-diagram";
 import { http } from "@/lib/http";
 import type { APIResponse } from "@/types/api";
 import type { CanvasResponse, CreateDiagramRequest, Diagram, DiagramVersion, SaveCanvasRequest, SaveCanvasResponse } from "@/types/diagram";
@@ -35,13 +36,9 @@ export async function restoreVersion(diagramID: number, versionID: number): Prom
   return res.data.data;
 }
 
-export async function llm(userMessage: string, diagram: number,userId:number): Promise<any> {
-  const res = await http.post(`/api/llm/${userId}`, {
-    userMessage,
-    diagram,
-  });
-
-  return res.data;
+export async function llm(userMessage: string, diagram: number, userID: number): Promise<DraftResponse> {
+  const res = await http.post<unknown>(`/api/llm/${userID}/preview`, { userMessage, diagram, preview: true }, { timeout: 50_000 });
+  return parsePreview(res.data);
 }
 
 

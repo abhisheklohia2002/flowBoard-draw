@@ -6,7 +6,7 @@ dotenv.config({path:envFile});
 interface ConfigEnv {
   port: string;
   OPENAI_API_KEY:string;
-  FLOWDRAW_URL:string;
+  LLM_SERVICE_TOKEN: string;
 }
 
 function getEnv(key: string): string {
@@ -22,8 +22,8 @@ function getEnv(key: string): string {
 function loadEnv(): ConfigEnv {
   return {
     port: getEnv("PORT"),
-    OPENAI_API_KEY:getEnv("OPENAI_API_KEY"),
-    FLOWDRAW_URL:getEnv("FLOWDRAW_URL")
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY?.trim() ?? "",
+    LLM_SERVICE_TOKEN: process.env.LLM_SERVICE_TOKEN ?? ""
   };
 }
 

@@ -36,7 +36,7 @@ export function EditorHeader({
         <Button size="icon" variant="ghost" onClick={onBack} title="Back to diagrams" className="shrink-0 text-slate-300 hover:bg-white/[0.06] hover:text-white">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
+        <div className="hidden h-9 w-9 shrink-0 items-center justify-center sm:flex rounded-xl bg-indigo-500/15 text-indigo-300">
           <Workflow className="h-4 w-4" />
         </div>
         <div className="min-w-0">
@@ -51,12 +51,12 @@ export function EditorHeader({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
         <HeaderAction label="AI" icon={Bot} onClick={onAI} accent="text-violet-300" />
         <HeaderAction label="Versions" icon={Clock} onClick={onVersions} />
         <HeaderAction label="Share" icon={Share2} onClick={onShare} />
         <HeaderAction label={isFullscreen ? "Exit fullscreen" : "Fullscreen"} icon={isFullscreen ? Minimize : Expand} onClick={onFullscreen} />
-        <Button size="sm" onClick={onSave} disabled={!isDirty || isSaving} className="bg-indigo-500 px-2 text-white hover:bg-indigo-400 sm:px-3">
+        <Button size="sm" onClick={onSave} disabled={!isDirty || isSaving} aria-label={isSaving ? "Saving" : "Save board"} className="bg-indigo-500 px-2 text-white hover:bg-indigo-400 sm:px-3">
           <Save className="h-4 w-4 sm:mr-1.5" />
           <span className="hidden sm:inline">{isSaving ? "Saving..." : "Save"}</span>
         </Button>
@@ -67,9 +67,9 @@ export function EditorHeader({
 
 function HeaderAction({ label, icon: Icon, onClick, accent = "" }: { label: string; icon: typeof Bot; onClick: () => void; accent?: string }) {
   return (
-    <Button size="sm" variant="ghost" onClick={onClick} title={label} className={`h-9 px-2 text-slate-300 hover:bg-white/[0.06] hover:text-white sm:px-2.5 ${accent}`}>
+    <Button size="sm" variant="ghost" onClick={onClick} title={label} aria-label={label} className={`h-9 px-2 text-slate-300 hover:bg-white/[0.06] hover:text-white sm:px-2.5 ${accent}`}>
       <Icon className="h-4 w-4 sm:mr-1.5" />
-      <span className="hidden lg:inline">{label}</span>
+      <span className={label === "AI" ? "inline" : "hidden lg:inline"}>{label}</span>
     </Button>
   );
 }

@@ -35,6 +35,8 @@ export function useCanvas(diagramID: number) {
   return useQuery({
     queryKey: diagramKeys.canvas(diagramID),
     queryFn: () => getCanvas(diagramID),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     enabled: Number.isFinite(diagramID),
   });
 }

@@ -1,39 +1,24 @@
+import { StateGraph } from "@langchain/langgraph";
+import { stateAnnotation } from "../state/grapgState.ts";
+import { getOpenAI } from "../model/model.ts";
+import { SYSTEM_PROMPT } from "../constant/index.ts";
 
-import { MemorySaver, StateGraph } from "@langchain/langgraph";
-import { stateAnnotation } from "../state/grapgState"; 
-
-async function startLLM(state: typeof stateAnnotation.State) {
-  const response = await openAI.invoke(state.messages);
-  return { messages: [response] }; 
-}
-import openAI from "../model/model";
-import { SYSTEM_PROMPT } from "../constant";
-
+// A generation is a fresh prompt, not mutable global conversation state.
 const graph = new StateGraph(stateAnnotation)
-  .addNode("startLLM", startLLM)
-  .addEdge("__start__", "startLLM")
-  .addEdge("startLLM", "__end__");
+  .addNode("generate", async (state: typeof stateAnnotation.State) => {
+    const response = await getOpenAI().invoke(state.messages, { response_format: { type: "json_object" } });
+    return { messages: [response] };
+  })
+  .addEdge("__start__", "generate")
+  .addEdge("generate", "__end__")
+  .compile();
 
-const appModel = graph.compile({ checkpointer: new MemorySaver() });
-
-async function modelInvoke(data: { userMessage: string; diagram: number }) {
-  const threadId = String(data.diagram);
-  const existing = await appModel.getState({ configurable: { thread_id: threadId } });
-
-  const messages = existing.values?.messages?.length
-    ? [{ role: "user", content: data.userMessage }]
-    : [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: data.userMessage },
-      ];
-
-  const state = await appModel.invoke(
-    { messages },
-    { configurable: { thread_id: threadId } }
-  );
-
-  return state.messages[state.messages.length - 1]?.content;
+export default async function modelInvoke({ userMessage }: { userMessage: string; diagram: number }) {
+  const state = await graph.invoke({
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: userMessage },
+    ],
+  });
+  return state.messages.at(-1)?.content;
 }
-
-
-export default modelInvoke

@@ -1,19 +1,35 @@
-import { Lock, Sparkles, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, Popup, TextArea } from "antd-mobile";
+import { Sparkles, X } from "lucide-react";
+import type { DraftDiagram } from "../../editor/types/ai-diagram";
 
-interface AIEditorPanelProps {
-  prompt: string;
-  tokenCount: number;
-  isLoading: boolean;
-  onPromptChange: (value: string) => void;
-  onClose: () => void;
-  onGenerate: () => void;
-}
+type Props = {
+  prompt: string; tokenCount: number; isLoading: boolean; error: string; draft: DraftDiagram | null;
+  onPromptChange: (value: string) => void; onClose: () => void; onGenerate: () => void; onInsert: () => void;
+};
 
-export function AIEditorPanel({ prompt, tokenCount, isLoading, onPromptChange, onClose, onGenerate }: AIEditorPanelProps) {
-  return <section className="absolute right-3 top-20 z-[60] w-[min(400px,calc(100vw-24px))] rounded-2xl border border-violet-400/20 bg-[#171a23]/95 p-4 shadow-2xl shadow-black/40 backdrop-blur-xl sm:right-4" onClick={(event) => event.stopPropagation()}>
-    <div className="mb-4 flex items-start justify-between gap-3"><div><div className="flex items-center gap-2 text-sm font-semibold text-white"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300"><Sparkles className="h-4 w-4" /></span>Generate with AI</div><p className="mt-1 text-xs text-slate-400">{tokenCount} generations remaining</p></div><Button size="icon" variant="ghost" onClick={onClose} className="h-8 w-8 text-slate-400 hover:bg-white/[0.06] hover:text-white"><X className="h-4 w-4" /></Button></div>
-    <textarea value={prompt} onChange={(event) => onPromptChange(event.target.value)} rows={5} placeholder="Describe the architecture you want to create..." className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0d12] p-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-violet-400/70" />
-    <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={onClose} className="text-slate-300 hover:bg-white/[0.06] hover:text-white">Cancel</Button><Button variant="outline" disabled={isLoading || tokenCount <= 0 || prompt === ""} onClick={onGenerate} className="border-violet-400/30 bg-violet-500/15 text-violet-100 hover:bg-violet-500/25">{tokenCount === 0 && <Lock className="mr-1.5 h-3.5 w-3.5" />}{isLoading ? "Generating..." : "Generate"}</Button></div>
-  </section>;
+export function AIEditorPanel({ prompt, tokenCount, isLoading, error, draft, onPromptChange, onClose, onGenerate, onInsert }: Props) {
+  return <Popup visible onMaskClick={onClose} position="bottom" bodyClassName="flow-ai-sheet">
+    <section aria-labelledby="ai-panel-title" className="flow-ai-content">
+      <div className="flex items-start justify-between gap-3">
+        <div><p className="flow-eyebrow"><Sparkles size={14}/> AI WORKSPACE</p>
+        <h2 id="ai-panel-title">Diagram from a prompt</h2>
+        <p className="flow-muted">{tokenCount} generations left · Existing canvas stays intact</p></div>
+        <button type="button" className="flow-sheet-close" aria-label="Close AI panel" onClick={onClose}><X size={21}/></button>
+      </div>
+      <label htmlFor="flow-ai-prompt" className="mt-5 block font-medium">What are you designing?</label>
+      <TextArea id="flow-ai-prompt" className="flow-ai-input" rows={4} maxLength={2000} value={prompt} onChange={onPromptChange} disabled={isLoading}
+        placeholder="Example: A library with books, borrowers, and loans. Each loan belongs to one borrower." />
+      {!draft && !prompt && <button type="button" className="flow-example" onClick={() => onPromptChange("Design an ER diagram for a bookstore with customers, orders, books, and order items.")}>Try a bookstore example</button>}
+      {error && <p role="alert" className="flow-ai-error">{error}</p>}
+      {draft && <div className="flow-ai-preview" role="status">
+        <strong>{draft.title}</strong>
+        <p>{draft.entities.length} entities · {draft.relationships.length} relationships</p>
+        <p className="flow-muted">{draft.entities.slice(0, 6).map(e => e.name).join(" · ")}{draft.entities.length > 6 ? " …" : ""}</p>
+      </div>}
+      <div className="flow-ai-actions">
+        <Button fill={draft ? "outline" : "solid"} color="primary" loading={isLoading} disabled={!prompt.trim() || tokenCount <= 0} onClick={onGenerate}>{draft ? "Regenerate" : "Generate preview"}</Button>
+        {draft && <Button color="primary" disabled={isLoading} onClick={onInsert}>Add to canvas</Button>}
+      </div>
+    </section>
+  </Popup>;
 }

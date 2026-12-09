@@ -1,10 +1,6 @@
 import dagre from "@dagrejs/dagre";
 import { Edge, Node } from "@xyflow/react";
 
-const dagreGraph = new dagre.graphlib.Graph();
-
-dagreGraph.setDefaultEdgeLabel(() => ({}));
-
 const NODE_WIDTH = 240;
 const NODE_HEIGHT = 180;
 
@@ -13,6 +9,8 @@ export function getLayoutedElements(
   edges: Edge[],
   direction: "TB" | "LR" = "TB"
 ) {
+  const dagreGraph = new dagre.graphlib.Graph();
+  dagreGraph.setDefaultEdgeLabel(() => ({}));
   dagreGraph.setGraph({
     rankdir: direction,
     ranksep: 120,

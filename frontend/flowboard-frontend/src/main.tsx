@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import { queryClient } from "@/lib/queryClient";
 import { router } from "@/routes/router";
 import "@xyflow/react/dist/style.css";
+import "antd-mobile/es/global";
 import "./styles.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
