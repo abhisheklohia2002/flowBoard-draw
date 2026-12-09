@@ -88,6 +88,7 @@ func Routes(router *gin.Engine, userhandler userHandler.UserHandler, projectHand
 		llm := protected.Group("")
 		{
 			llm.POST("/llm/:userId", llmHandler.ModelInvoke)
+			llm.POST("/llm/:userId/preview", llmHandler.Preview)
 		}
 	}
 

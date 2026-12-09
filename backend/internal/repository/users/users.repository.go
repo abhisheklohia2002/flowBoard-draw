@@ -6,7 +6,10 @@ import (
 	"flowBoard/draw/internal/models"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
+
+var ErrNoAICredits = errors.New("no AI credits remaining")
 
 type UserRepository interface {
 	Create(user *models.User) (*models.User, error)
@@ -14,6 +17,7 @@ type UserRepository interface {
 	FindByID(id uint) (*models.User, error)
 	SearchUsers(query string, excludeUserID uint) ([]models.User, error)
 	UpdateUserById(id uint) (*models.User, error)
+	RefundAICredit(id uint) error
 }
 
 type UserRepositoryImpl struct {
@@ -78,20 +82,28 @@ func (r *UserRepositoryImpl) SearchUsers(query string, excludeUserID uint) ([]mo
 	return users, err
 }
 
-func (r *UserRepositoryImpl) UpdateUserById(userId uint) (*models.User, error) {
+func (r *UserRepositoryImpl) UpdateUserById(userID uint) (*models.User, error) {
 	var user models.User
-
-	if err := r.db.First(&user, userId).Error; err != nil {
-		return nil, err
+	result := r.db.Model(&user).Clauses(clause.Returning{}).
+		Where("id = ? AND ai_token > 0", userID).
+		UpdateColumn("ai_token", gorm.Expr("ai_token - ?", 1))
+	if result.Error != nil {
+		return nil, result.Error
 	}
-
-	if user.AIToken > 0 {
-		user.AIToken--
+	if result.RowsAffected != 1 {
+		return nil, ErrNoAICredits
 	}
-
-	if err := r.db.Save(&user).Error; err != nil {
-		return nil, err
-	}
-
 	return &user, nil
+}
+
+func (r *UserRepositoryImpl) RefundAICredit(userID uint) error {
+	result := r.db.Model(&models.User{}).Where("id = ?", userID).
+		UpdateColumn("ai_token", gorm.Expr("ai_token + ?", 1))
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }

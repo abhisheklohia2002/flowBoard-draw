@@ -72,8 +72,7 @@ func main() {
 	allowedOrigins := []string{"http://localhost:5173"}
 
 	if frontendURL := cfg.FRONTEND_URL; frontendURL != "" {
-		llmUrl := cfg.LLM_URL
-		allowedOrigins = append(allowedOrigins, frontendURL, llmUrl)
+		allowedOrigins = append(allowedOrigins, strings.TrimRight(frontendURL, "/"))
 	}
 	log.Printf("Allowed CORS origins: %v\n", allowedOrigins)
 	r.Use(cors.New(cors.Config{
@@ -176,10 +175,9 @@ func main() {
 	//LLM setup
 	llmRepo := llmRepo.NewLLMRepository(db)
 	llmService := llmServices.NewLLMService(llmRepo)
-	llmHandler := llmHandler.NewLLMHandlers(llmService, userService)
+	llmHandler := llmHandler.NewLLMHandlers(llmService, userService, collaborationServices, cfg.LLM_URL)
 	routes.Routes(r, userHandler, projectHandler, diagramHandler, collaborationHandler, *realtimeHandler, *notificationHandler, *notificationStreamHandler, llmHandler)
 
-	r.Run(":" + "8080")
 	if err := r.Run(":" + port); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}

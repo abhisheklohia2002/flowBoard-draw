@@ -14,7 +14,6 @@ import (
 
 func ConnectDB(cfg config.Config) *gorm.DB {
 	databaseURL := cfg.DB_URL
-	log.Println(databaseURL, "---->")
 	newLogger := logger.New(
 		log.New(os.Stdout, "\r\n", log.LstdFlags),
 		logger.Config{
@@ -25,14 +24,14 @@ func ConnectDB(cfg config.Config) *gorm.DB {
 		},
 	)
 
-	if databaseURL != "nil" {
+	if databaseURL != "" && databaseURL != "nil" {
 		log.Println("connecting to render database")
 
 		database, err := gorm.Open(postgres.Open(databaseURL), &gorm.Config{
 			Logger: newLogger,
 		})
 		if err != nil {
-			log.Fatal("failed to connect render database: ", err)
+			log.Fatal("failed to connect configured PostgreSQL database")
 		}
 
 		return database
@@ -49,17 +48,9 @@ func ConnectDB(cfg config.Config) *gorm.DB {
 		cfg.DBTimeZone,
 	)
 
-	log.Printf(cfg.DBHost,
-		cfg.DBUser,
-		cfg.DBPassword,
-		cfg.DBName,
-		cfg.DBPort,
-		cfg.DBSSLMode,
-		cfg.DBTimeZone)
-
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
-		log.Fatal("Failed to connect database: ", err)
+		log.Fatal("failed to connect local PostgreSQL database")
 	}
 
 	log.Println("Database connected successfully")

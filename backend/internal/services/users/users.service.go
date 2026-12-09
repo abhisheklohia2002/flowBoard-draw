@@ -23,6 +23,7 @@ type UserService interface {
 	Logout(refreshToken string) error
 	Refresh(refreshToken string) (*dto.AuthResponse, error)
 	UpdateUser(userID uint) (*dto.AuthUserResponse, error)
+	RefundAICredit(userID uint) error
 }
 
 type UserServiceImpl struct {
@@ -147,10 +148,11 @@ func (s *UserServiceImpl) Login(req dto.LoginRequest) (*dto.AuthResponse, error)
 
 	return &dto.AuthResponse{
 		User: dto.AuthUserResponse{
-			ID:       user.ID,
-			FullName: user.FullName,
-			Email:    user.Email,
-			Role:     user.Role,
+			ID:                user.ID,
+			FullName:          user.FullName,
+			Email:             user.Email,
+			Role:              user.Role,
+			AiTokenValidation: user.AIToken,
 		},
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -242,10 +244,11 @@ func (s *UserServiceImpl) Refresh(refreshToken string) (*dto.AuthResponse, error
 
 	return &dto.AuthResponse{
 		User: dto.AuthUserResponse{
-			ID:       user.ID,
-			FullName: user.FullName,
-			Email:    user.Email,
-			Role:     user.Role,
+			ID:                user.ID,
+			FullName:          user.FullName,
+			Email:             user.Email,
+			Role:              user.Role,
+			AiTokenValidation: user.AIToken,
 		},
 		AccessToken:  newAccessToken,
 		RefreshToken: newRefreshToken,
@@ -255,7 +258,7 @@ func (s *UserServiceImpl) Refresh(refreshToken string) (*dto.AuthResponse, error
 func (s *UserServiceImpl) UpdateUser(userID uint) (*dto.AuthUserResponse, error) {
 	user, err := s.repo.UpdateUserById(userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to find user: %w", err)
+		return nil, fmt.Errorf("failed to reserve AI credit: %w", err)
 	}
 	return &dto.AuthUserResponse{
 		ID:                user.ID,
@@ -264,4 +267,8 @@ func (s *UserServiceImpl) UpdateUser(userID uint) (*dto.AuthUserResponse, error)
 		Role:              user.Role,
 		AiTokenValidation: user.AIToken,
 	}, nil
+}
+
+func (s *UserServiceImpl) RefundAICredit(userID uint) error {
+	return s.repo.RefundAICredit(userID)
 }

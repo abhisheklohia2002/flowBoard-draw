@@ -47,13 +47,8 @@ func LoadEnv() Config {
 	err := godotenv.Load(envFile)
 	if err != nil {
 		log.Printf("No %s file found, using system environment variables", envFile)
-		return Config{}
-	}
-
-	log.Printf("Loaded environment file: %s", envFile)
-
-	if err := godotenv.Load(envFile); err != nil {
-		log.Printf("No %s file found, using system env", envFile)
+	} else {
+		log.Printf("Loaded environment file: %s", envFile)
 	}
 
 	return Config{
@@ -70,9 +65,9 @@ func LoadEnv() Config {
 		JWTKid:          helpers.GetEnv("JWT_KID", "********"),
 		JWT_PRIVATE_KEY: helpers.NormalizePEM(helpers.GetEnv("JWT_PRIVATE_KEY", "private_key")),
 		JWT_ISSUER:      helpers.GetEnv("JWT_ISSUER", "JWT_ISSUER"),
-		DB_URL:          helpers.GetEnv("DB_URL", "DB_URL"),
+		DB_URL:          helpers.GetEnv("DB_URL", ""),
 		REDIS_URL:       helpers.GetEnv("REDIS_URL", "REDIS_URL"),
-		FRONTEND_URL:    helpers.GetEnv("FRONTEND_URL", "FRONTEND_URL"),
-		LLM_URL:         helpers.GetEnv("LLM_URL", "LLM_URL"),
+		FRONTEND_URL:    helpers.GetEnv("FRONTEND_URL", ""),
+		LLM_URL:         helpers.GetEnv("LLM_URL", ""),
 	}
 }
