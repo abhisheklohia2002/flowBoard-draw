@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Button as MobileButton, Popup } from "antd-mobile";
 import {
   Bot,
   Clock,
@@ -7,6 +9,7 @@ import {
   Share2,
   Workflow,
   ArrowLeft,
+  Ellipsis,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -30,8 +33,34 @@ export function EditorHeader({
   title, nodesCount, edgesCount, isDirty, isConnected, isSaving, isFullscreen,
   onBack, onAI, onVersions, onShare, onFullscreen, onSave,
 }: EditorHeaderProps) {
+  const [showTools, setShowTools] = useState(false);
+  const run = (action: () => void) => { setShowTools(false); action(); };
   return (
-    <header className="absolute inset-x-0 top-0 z-50 flex min-h-16 items-center justify-between gap-3 border-b border-white/10 bg-[#11141b]/95 px-3 py-2 shadow-xl shadow-black/20 backdrop-blur-xl sm:px-4">
+    <>
+    <header className="flow-editor-mobile-header">
+      <div className="flow-mobile-heading-row">
+        <MobileButton className="flow-mobile-icon" aria-label="Back to diagrams" onClick={onBack}><ArrowLeft size={23}/></MobileButton>
+        <div className="min-w-0">
+          <h1 title={title}>{title}</h1>
+          <p>{isDirty ? "Unsaved changes" : "Saved"} · {isConnected ? "Live" : "Offline"}</p>
+        </div>
+        <MobileButton className="flow-mobile-icon" aria-label="More board actions" aria-expanded={showTools} onClick={() => setShowTools(value => !value)}><Ellipsis size={24}/></MobileButton>
+      </div>
+      <div className="flow-mobile-action-row">
+        <MobileButton aria-label="AI" onClick={onAI}><span><Bot size={20}/> AI diagram</span></MobileButton>
+        <MobileButton color="primary" className="flow-mobile-save" aria-label={isSaving ? "Saving" : "Save board"} disabled={!isDirty || isSaving} onClick={onSave}><span><Save size={19}/> {isSaving ? "Saving…" : "Save"}</span></MobileButton>
+      </div>
+      {showTools && <Popup visible onMaskClick={() => setShowTools(false)} position="bottom" bodyClassName="flow-ai-sheet">
+        <section className="flow-mobile-more" aria-label="Board actions">
+          <h2>Board actions</h2>
+          <MobileButton onClick={() => run(onVersions)}><span><Clock size={19}/> Versions</span></MobileButton>
+          <MobileButton onClick={() => run(onShare)}><span><Share2 size={19}/> Share</span></MobileButton>
+          <MobileButton onClick={() => run(onFullscreen)}><span>{isFullscreen ? <Minimize size={19}/> : <Expand size={19}/>} {isFullscreen ? "Exit fullscreen" : "Fullscreen"}</span></MobileButton>
+          <MobileButton fill="none" onClick={() => setShowTools(false)}>Close</MobileButton>
+        </section>
+      </Popup>}
+    </header>
+    <header className="flow-editor-desktop-header absolute inset-x-0 top-0 z-50 flex min-h-16 items-center justify-between gap-3 border-b border-white/10 bg-[#11141b]/95 px-3 py-2 shadow-xl shadow-black/20 backdrop-blur-xl sm:px-4">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <Button size="icon" variant="ghost" onClick={onBack} title="Back to diagrams" className="shrink-0 text-slate-300 hover:bg-white/[0.06] hover:text-white">
           <ArrowLeft className="h-4 w-4" />
@@ -62,6 +91,7 @@ export function EditorHeader({
         </Button>
       </div>
     </header>
+    </>
   );
 }
 
